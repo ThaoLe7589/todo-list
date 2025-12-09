@@ -1,29 +1,39 @@
 import { useState } from 'react'
 import './App.css'
 
+type Todo = {
+  id: number,
+  name: string,
+  completed: boolean
+}
+
+type Filter = 'all' | 'active' | 'completed';
+type Sort = 'az' | 'za' | 'newest' | 'oldest';
+
 function App() {
 
-  let [list, setList] = useState<string[]>([
-    'Go to the office',
-    'Finish ANN-2025',
-    'Finish ANN-2026'
-  ])
-
+  let [list, setList] = useState<Todo[]>([])
   let [text, setText] = useState<string>('');
+  let [filter, setFilter] = useState<Filter>('all');
+  let [sort, setSort] = useState<Sort>('newest');
+  let [updateItem, setUpdateItem] = useState<boolean>(false);
 
-  const removeItem = (removedItem: string) => {
+  const removeItem = (removedItem: Todo) => {
     let newList = list.filter(item => {
-      return item !== removedItem
+      return item.id !== removedItem.id
     });
     setList(newList);
   }
+
+  const updateTextChange = (e: any) => {
 
   const handleTextChange = (e: any) => {
     setText(e.target.value);
   }
 
   const addItem = () => {
-    setList([...list, text]);
+    if (!text.trim()) return;
+    setList([...list, {id: Date.now(), name: text, completed: false}]);
     setText('');
   }
 
@@ -36,9 +46,10 @@ function App() {
       <div>
       {list.map((item) => {
         return (
-          <div key={item} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+          <div key={item.id} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
             <input type="checkbox" />
-            <p>{item}</p>
+            <p>{item.name}</p>
+            <button onClick={() => updateItem(item)}>Edit</button>
             <button onClick={() => removeItem(item)}>X</button>
           </div>
         )
