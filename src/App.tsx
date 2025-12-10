@@ -14,9 +14,10 @@ function App() {
 
   let [list, setList] = useState<Todo[]>([])
   let [text, setText] = useState<string>('');
+  let [updateText, setUpdateText] = useState<string>('');
   let [filter, setFilter] = useState<Filter>('all');
   let [sort, setSort] = useState<Sort>('newest');
-  let [updateItem, setUpdateItem] = useState<boolean>(false);
+  let [isUpdate, setIsUpdate] = useState<boolean>(false);
 
   const removeItem = (removedItem: Todo) => {
     let newList = list.filter(item => {
@@ -25,15 +26,29 @@ function App() {
     setList(newList);
   }
 
-  const updateTextChange = (e: any) => {
-
   const handleTextChange = (e: any) => {
     setText(e.target.value);
+  }
+
+  const handleUpdateTextChange = (e: any) => {
+    setUpdateText(e.target.value);
   }
 
   const addItem = () => {
     if (!text.trim()) return;
     setList([...list, {id: Date.now(), name: text, completed: false}]);
+    setText('');
+  }
+
+  const handleUpdate = (id) => {
+    if (!updateText.trim()) return;
+    const updatedList = list.map(item => {
+      if (item.id == id) {
+        return {...item, name: updateText}
+      }
+    });
+    setList(updatedList as Todo[]);
+    setIsUpdate(false);
     setText('');
   }
 
@@ -48,8 +63,10 @@ function App() {
         return (
           <div key={item.id} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
             <input type="checkbox" />
-            <p>{item.name}</p>
-            <button onClick={() => updateItem(item)}>Edit</button>
+            {
+              isUpdate ? <input type="text" onChange={handleUpdateTextChange} defaultValue={item.name} /> : <p>{item.name}</p>
+            }
+            <button onClick={() => isUpdate ? handleUpdate(item.id) : setIsUpdate(!isUpdate)}>{isUpdate ? 'Update' : 'Edit'}</button>
             <button onClick={() => removeItem(item)}>X</button>
           </div>
         )
