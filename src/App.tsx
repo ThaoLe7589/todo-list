@@ -1,4 +1,4 @@
-import { useState, useMemo, type ChangeEvent } from 'react'
+import { useState, useReducer, useMemo, type ChangeEvent } from 'react'
 import './App.css'
 
 type Todo = {
@@ -10,66 +10,117 @@ type Todo = {
 type Filter = 'all' | 'active' | 'completed';
 type Sort = 'az' | 'za' | 'newest' | 'oldest';
 
+type State = {
+  list: Todo[]
+  text: string
+  updateText: string
+  searchText: string
+  filter: Filter
+  sort: Sort
+  isUpdate: boolean
+  editingId: number | null
+}
+
+type Action =
+  | { type: 'set_list'; payload: Todo[] }
+  | { type: 'set_text'; payload: string }
+  | { type: 'set_update_text'; payload: string }
+  | { type: 'set_is_update'; payload: boolean }
+  | { type: 'set_search'; payload: string }
+  | { type: 'set_filter'; payload: Filter }
+  | { type: 'set_sort'; payload: Sort }
+  | { type: 'add_todo' }
+  | { type: 'remove_todo'; payload: number }
+  | { type: 'toggle_complete'; payload: number }
+  | { type: 'start_edit'; payload: Todo }
+  | { type: 'update_todo' }
+
+const initialState: State = {
+  list: [],
+  text: '',
+  updateText: '',
+  searchText: '',
+  filter: 'all',
+  sort: 'newest',
+  isUpdate: false,
+  editingId: null
+}
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'set_list':
+      return { ...state, list: action.payload }
+    case 'set_text':
+      return { ...state, text: action.payload }
+    case 'set_update_text':
+      return { ...state, updateText: action.payload }
+    case 'set_search':
+      return { ...state, searchText: action.payload }
+    case 'set_filter':
+      return { ...state, filter: action.payload }
+    case 'set_sort':
+      return { ...state, sort: action.payload }
+    case 'set_is_update':
+      return { ...state, isUpdate: action.payload }
+    default:
+      return state
+  }
+}
+
 function App() {
 
-  let [list, setList] = useState<Todo[]>([])
-  let [text, setText] = useState<string>('');
-  let [updateText, setUpdateText] = useState<string>('');
-  let [searchText, setSearchText] = useState<string>('');
-  let [filter, setFilter] = useState<Filter>('all');
-  let [sort, setSort] = useState<Sort>('newest');
-  let [isUpdate, setIsUpdate] = useState<boolean>(false);
+  const [state, dispatch] = useReducer(reducer, initialState)
 
   const removeItem = (removedItem: Todo) => {
-    let newList = list.filter(item => {
+    let newList = state.list.filter(item => {
       return item.id !== removedItem.id
     });
-    setList(newList);
+    dispatch({type: 'set_list', payload: newList});
   }
 
   const handleUpdateTextChange = (e: any) => {
-    setUpdateText(e.target.value);
+    dispatch({type: 'set_update_text', payload: e.target.value});
   }
 
   const addItem = () => {
-    if (!text.trim()) return;
-    setList([...list, {id: Date.now(), name: text, completed: false}]);
-    setText('');
+    if (!state.text.trim()) return;
+    dispatch({type: 'set_list', payload: [...state.list, {id: Date.now(), name: state.text, completed: false}]});
+    dispatch({type: 'set_text', payload: ''});
   }
 
   const handleUpdate = (id) => {
-    if (!updateText.trim()) return;
-    const updatedList = list.map(item => {
+    if (!state.updateText.trim()) return;
+    const updatedList = state.list.map(item => {
       if (item.id == id) {
-        return {...item, name: updateText}
+        return {...item, name: state.updateText}
       }
     });
-    setList(updatedList as Todo[]);
-    setIsUpdate(false);
-    setText('');
+    dispatch({type: 'set_list', payload: updatedList as Todo[]});
+    dispatch({type: 'set_is_update', payload: false});
+    dispatch({type: 'set_text', payload: ''});
   }
 
   const toggleComplete = (id: number) => {
-    const updatedList = list.map(item => {
+    const updatedList = state.list.map(item => {
       if (item.id === id) {
         return {...item, completed: !item.completed}
       }
       return item;
     });
-    setList(updatedList);
+    dispatch({type: 'set_list', payload: updatedList});
   };
 
   const filteredTodos = useMemo<Todo[]>(() => {
-    const filtered = list
-      .filter((t) => t.name.toLowerCase().includes(searchText.toLowerCase()))
+    const filtered = state.list
+      .filter((t) => t.name.toLowerCase().includes(state.searchText.toLowerCase()))
       .filter((t) => {
-        if (filter === "active") return !t.completed;
-        if (filter === "completed") return t.completed;
+        if (state.filter === "active") return !t.completed;
+        if (state.filter === "completed") return t.completed;
         return true;
       });
 
     const sorted = [...filtered].sort((a, b) => {
-      switch (sort) {
+      switch (state.sort) {
         case "latest":
           return b.id - a.id;
         case "oldest":
@@ -84,17 +135,17 @@ function App() {
     });
 
     return sorted;
-  }, [list, searchText, filter, sort]);
+  }, [state.list, state.searchText, state.filter, state.sort]);
 
   return (
     <>
       <div style={{display: 'flex', alignItems: 'center'}}>
-        <input type='text' onChange={(e) => setText(e.target.value)} placeholder='Add Todo' value={text}></input>
+        <input type='text' onChange={e => dispatch({type: 'set_text', payload: e.target.value})} placeholder='Add Todo' value={state.text}></input>
         <button onClick={addItem} style={{fontWeight : 'bold'}}>+</button>
       </div>
 
       <div style={{display: 'flex', alignItems: 'center'}}>
-        <input type='text' onChange={(e) => setSearchText(e.target.value)} value={searchText} placeholder='Search Todo'></input>
+        <input type='text' onChange={e => dispatch({type: 'set_search', payload: e.target.value})} value={state.searchText} placeholder='Search Todo'></input>
       </div>
 
       <div style={{display: 'flex', alignItems: 'center'}}>
@@ -105,16 +156,16 @@ function App() {
         ].map((f) => (
           <button 
             key={f.value} 
-            onClick={() => setFilter(f.value)} 
-            style={{fontWeight: filter === f.value ? 'bold' : 'normal', color: 'white'}}
+            onClick={() => dispatch({type: 'set_filter', payload: f.value})} 
+            style={{fontWeight: state.filter === f.value ? 'bold' : 'normal', color: 'white'}}
           >{f.label}</button> ))}
       </div>
 
       <div style={{display: 'flex', alignItems: 'center'}}>
         <select
-          value={sort}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-            setSort(e.target.value as Sort)
+          value={state.sort}
+          onChange={e => 
+            dispatch({type: 'set_sort', payload: e.target.value as Sort})
           }
         >
           <option value="newest">Latest</option>
@@ -129,9 +180,9 @@ function App() {
           <div key={item.id} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
             <input type="checkbox" checked={item.completed} onChange={() => toggleComplete(item.id)}/>
             {
-              isUpdate ? <input type="text" onChange={handleUpdateTextChange} defaultValue={item.name} /> : <p style={item.completed? {textDecoration: 'line-through'} : {}}>{item.name}</p>
+              state.isUpdate ? <input type="text" onChange={handleUpdateTextChange} defaultValue={item.name} /> : <p style={item.completed? {textDecoration: 'line-through'} : {}}>{item.name}</p>
             }
-            <button onClick={() => isUpdate ? handleUpdate(item.id) : setIsUpdate(!isUpdate)}>{isUpdate ? 'Update' : 'Edit'}</button>
+            <button onClick={() => state.isUpdate ? handleUpdate(item.id) : dispatch({type: 'set_is_update', payload: true})}>{state.isUpdate ? 'Update' : 'Edit'}</button>
             <button onClick={() => removeItem(item)}>X</button>
           </div>
         )
